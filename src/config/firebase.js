@@ -4,19 +4,20 @@ const admin = require('firebase-admin');
 const logger = require('./logger');
 
 const initializeFirebase = () => {
-  // firebase-admin v12+ uses getApps() instead of admin.apps
   if (admin.getApps().length > 0) {
     return admin.getApp();
   }
 
   try {
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY
-      ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY_B64
+      ? Buffer.from(process.env.FIREBASE_PRIVATE_KEY_B64, 'base64').toString('utf-8')
       : undefined;
 
-    logger.info('Key length: ' + (privateKey ? privateKey.length : 'undefined'));
-    logger.info('Key starts: ' + (privateKey ? privateKey.substring(0, 30) : 'n/a'));
-    logger.info('Key ends: ' + (privateKey ? privateKey.substring(privateKey.length - 30) : 'n/a'));
+    // temporary debug — remove after confirming it works
+    logger.info('Key present: ' + !!privateKey);
+    logger.info('Key length: ' + (privateKey ? privateKey.length : 'n/a'));
+    logger.info('Key starts with BEGIN: ' + (privateKey ? privateKey.startsWith('-----BEGIN PRIVATE KEY-----') : 'n/a'));
+    logger.info('Key ends with END: ' + (privateKey ? privateKey.trim().endsWith('-----END PRIVATE KEY-----') : 'n/a'));
 
     admin.initializeApp({
       credential: admin.cert({
