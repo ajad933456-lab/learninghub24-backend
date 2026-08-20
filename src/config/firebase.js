@@ -14,6 +14,10 @@ const initializeFirebase = () => {
       ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
       : undefined;
 
+    logger.info('Key length: ' + (privateKey ? privateKey.length : 'undefined'));
+    logger.info('Key starts: ' + (privateKey ? privateKey.substring(0, 30) : 'n/a'));
+    logger.info('Key ends: ' + (privateKey ? privateKey.substring(privateKey.length - 30) : 'n/a'));
+
     admin.initializeApp({
       credential: admin.cert({
         projectId: process.env.FIREBASE_PROJECT_ID,
