@@ -49,6 +49,8 @@ app.use(helmet());
 
 const allowedOrigins = [
   'http://localhost:3000',
+  'https://learninghub24.com',
+  'https://www.learninghub24.com',
   "https://learninghub24-frontend.vercel.app",
   "https://learninghub24-frontend-c24102kuu-celestial-weavers-projects.vercel.app",
   "https://orangered-guanaco-490175.hostingersite.com",
