@@ -98,7 +98,7 @@ const adjustTeacherCredits = async (userId, delta, reason) => {
   if (teacherProfile.enquiryCreditsBalance < 0) {
     teacherProfile.enquiryCreditsBalance = 0;
   }
-  
+
   await teacherProfile.save();
 
   let transaction = null;
@@ -149,7 +149,7 @@ const getAllUsers = async (reqQuery) => {
 
   const [total, users] = await Promise.all([
     User.countDocuments(filter),
-    User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    User.find(filter).sort({ createdAt: -1 }).skip(skip).lean(),
   ]);
 
   return { users, pagination: buildPaginationMeta(total, page, limit) };
