@@ -10,24 +10,16 @@ const Review = require('../models/Review');
 const ActivityLog = require('../models/ActivityLog');
 const EnquiryTransaction = require('../models/EnquiryTransaction');
 const AppError = require('../utils/AppError');
-const { getPagination, buildPaginationMeta } = require('../utils/pagination');
+
 
 // ----------------------
 // Teacher Management
 // ----------------------
 
-const getPendingTeachers = async (reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const getPendingTeachers = async () => {
   const filter = { role: 'teacher', profileStatus: 'pending_approval' };
 
-  const [total, users] = await Promise.all([
-    User.countDocuments(filter),
-    User.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const users = await User.find(filter).sort({ createdAt: -1 }).lean();
 
   // Populate teacher profiles
   const userIds = users.map((u) => u._id);
@@ -39,7 +31,7 @@ const getPendingTeachers = async (reqQuery) => {
     teacherProfile: profileMap[u._id.toString()] || null,
   }));
 
-  return { teachers: result, pagination: buildPaginationMeta(total, page, limit) };
+  return { teachers: result };
 };
 
 const approveTeacher = async (teacherUserId) => {
@@ -133,7 +125,6 @@ const adjustTeacherCredits = async (userId, delta, reason) => {
 // ----------------------
 
 const getAllUsers = async (reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
   const { role, profileStatus, isActive, search } = reqQuery;
 
   const filter = {};
@@ -147,12 +138,9 @@ const getAllUsers = async (reqQuery) => {
     ];
   }
 
-  const [total, users] = await Promise.all([
-    User.countDocuments(filter),
-    User.find(filter).sort({ createdAt: -1 }).skip(skip).lean(),
-  ]);
+  const users = await User.find(filter).sort({ createdAt: -1 }).lean();
 
-  return { users, pagination: buildPaginationMeta(total, page, limit) };
+  return { users };
 };
 
 const getUserById = async (userId) => {
@@ -218,7 +206,7 @@ const getDashboardStats = async () => {
 };
 
 const getDashboardActivity = async () => {
-  const activities = await ActivityLog.find().sort({ createdAt: -1 }).limit(20).lean();
+  const activities = await ActivityLog.find().sort({ createdAt: -1 }).lean();
   return { activities };
 };
 
@@ -227,24 +215,18 @@ const getDashboardActivity = async () => {
 // ----------------------
 
 const getAllPayments = async (reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
   const { status } = reqQuery;
 
   const filter = {};
   if (status) filter.status = status;
 
-  const [total, payments] = await Promise.all([
-    Payment.countDocuments(filter),
-    Payment.find(filter)
-      .populate('teacher', 'fullName email')
-      .populate('plan', 'name credits price')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const payments = await Payment.find(filter)
+    .populate('teacher', 'fullName email')
+    .populate('plan', 'name credits price')
+    .sort({ createdAt: -1 })
+    .lean();
 
-  return { payments, pagination: buildPaginationMeta(total, page, limit) };
+  return { payments };
 };
 
 // ----------------------
@@ -252,24 +234,18 @@ const getAllPayments = async (reqQuery) => {
 // ----------------------
 
 const getAllQueries = async (reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
   const { status, subject } = reqQuery;
 
   const filter = {};
   if (status) filter.status = status;
   if (subject) filter.subject = { $regex: subject, $options: 'i' };
 
-  const [total, queries] = await Promise.all([
-    Query.countDocuments(filter),
-    Query.find(filter)
-      .populate('student', 'fullName email')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const queries = await Query.find(filter)
+    .populate('student', 'fullName email')
+    .sort({ createdAt: -1 })
+    .lean();
 
-  return { queries, pagination: buildPaginationMeta(total, page, limit) };
+  return { queries };
 };
 
 const moderateQuery = async (queryId, data) => {
@@ -288,20 +264,13 @@ const adminCreateCourse = async (data) => {
   return course;
 };
 
-const adminGetAllCourses = async (reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const adminGetAllCourses = async () => {
+  const courses = await Course.find()
+    .populate('teacher', 'fullName email')
+    .sort({ createdAt: -1 })
+    .lean();
 
-  const [total, courses] = await Promise.all([
-    Course.countDocuments(),
-    Course.find()
-      .populate('teacher', 'fullName email')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
-
-  return { courses, pagination: buildPaginationMeta(total, page, limit) };
+  return { courses };
 };
 
 const adminUpdateCourse = async (courseId, data) => {

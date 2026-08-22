@@ -4,7 +4,6 @@ const Review = require('../models/Review');
 const TeacherProfile = require('../models/TeacherProfile');
 const Course = require('../models/Course');
 const AppError = require('../utils/AppError');
-const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 
 /**
  * Create a review (student only).
@@ -38,23 +37,16 @@ const createReview = async (reviewerId, data) => {
 /**
  * Get all reviews for a teacher.
  */
-const getTeacherReviews = async (teacherUserId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
-
+const getTeacherReviews = async (teacherUserId) => {
   const filter = { teacher: teacherUserId, isPublished: true };
 
-  const [total, reviews] = await Promise.all([
-    Review.countDocuments(filter),
-    Review.find(filter)
-      .populate('reviewer', 'fullName avatarUrl')
-      .populate('course', 'title')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const reviews = await Review.find(filter)
+    .populate('reviewer', 'fullName avatarUrl')
+    .populate('course', 'title')
+    .sort({ createdAt: -1 })
+    .lean();
 
-  return { reviews, pagination: buildPaginationMeta(total, page, limit) };
+  return { reviews };
 };
 
 /**

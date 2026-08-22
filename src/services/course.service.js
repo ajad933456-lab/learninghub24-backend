@@ -2,7 +2,6 @@
 
 const Course = require('../models/Course');
 const AppError = require('../utils/AppError');
-const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 const { logActivity } = require('./activity.service');
 
 /**
@@ -20,7 +19,6 @@ const createCourse = async (teacherUserId, data) => {
  * Get all published courses (public) with filters and pagination.
  */
 const getPublishedCourses = async (reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
   const {
     subject, mode, board, class: cls, language,
     minPrice, maxPrice, teacher,
@@ -42,35 +40,23 @@ const getPublishedCourses = async (reqQuery) => {
 
   const sortDir = sortOrder === 'asc' ? 1 : -1;
 
-  const [total, courses] = await Promise.all([
-    Course.countDocuments(filter),
-    Course.find(filter)
-      .populate('teacher', 'fullName avatarUrl')
-      .sort({ [sortBy]: sortDir })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const courses = await Course.find(filter)
+    .populate('teacher', 'fullName avatarUrl')
+    .sort({ [sortBy]: sortDir })
+    .lean();
 
-  return { courses, pagination: buildPaginationMeta(total, page, limit) };
+  return { courses };
 };
 
 /**
  * Get a teacher's own courses (all, including unpublished).
  */
-const getMyCourses = async (teacherUserId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const getMyCourses = async (teacherUserId) => {
+  const courses = await Course.find({ teacher: teacherUserId })
+    .sort({ createdAt: -1 })
+    .lean();
 
-  const [total, courses] = await Promise.all([
-    Course.countDocuments({ teacher: teacherUserId }),
-    Course.find({ teacher: teacherUserId })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
-
-  return { courses, pagination: buildPaginationMeta(total, page, limit) };
+  return { courses };
 };
 
 /**

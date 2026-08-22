@@ -2,28 +2,21 @@
 
 const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
-const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 
 /**
  * Get notifications for the logged-in user.
  */
 const getMyNotifications = async (userId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
   const filter = { user: userId };
   if (reqQuery.unreadOnly === 'true') filter.isRead = false;
 
-  const [total, notifications] = await Promise.all([
-    Notification.countDocuments(filter),
-    Notification.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const notifications = await Notification.find(filter)
+    .sort({ createdAt: -1 })
+    .lean();
 
   const unreadCount = await Notification.countDocuments({ user: userId, isRead: false });
 
-  return { notifications, unreadCount, pagination: buildPaginationMeta(total, page, limit) };
+  return { notifications, unreadCount };
 };
 
 /**

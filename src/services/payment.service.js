@@ -8,7 +8,6 @@ const TeacherProfile = require('../models/TeacherProfile');
 const EnquiryTransaction = require('../models/EnquiryTransaction');
 const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
-const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 const { logActivity } = require('./activity.service');
 
 /**
@@ -241,39 +240,25 @@ const handleWebhook = async (rawBody, signature) => {
 /**
  * Get teacher's own payment history.
  */
-const getMyPayments = async (teacherUserId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const getMyPayments = async (teacherUserId) => {
+  const payments = await Payment.find({ teacher: teacherUserId })
+    .populate('plan', 'name credits price')
+    .sort({ createdAt: -1 })
+    .lean();
 
-  const [total, payments] = await Promise.all([
-    Payment.countDocuments({ teacher: teacherUserId }),
-    Payment.find({ teacher: teacherUserId })
-      .populate('plan', 'name credits price')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
-
-  return { payments, pagination: buildPaginationMeta(total, page, limit) };
+  return { payments };
 };
 
 /**
  * Get teacher's credit transaction history.
  */
-const getCreditHistory = async (teacherUserId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const getCreditHistory = async (teacherUserId) => {
+  const transactions = await EnquiryTransaction.find({ teacher: teacherUserId })
+    .populate('payment', 'razorpayPaymentId amount')
+    .sort({ createdAt: -1 })
+    .lean();
 
-  const [total, transactions] = await Promise.all([
-    EnquiryTransaction.countDocuments({ teacher: teacherUserId }),
-    EnquiryTransaction.find({ teacher: teacherUserId })
-      .populate('payment', 'razorpayPaymentId amount')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
-
-  return { transactions, pagination: buildPaginationMeta(total, page, limit) };
+  return { transactions };
 };
 
 module.exports = {

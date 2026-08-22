@@ -6,7 +6,6 @@ const TeacherProfile = require('../models/TeacherProfile');
 const EnquiryTransaction = require('../models/EnquiryTransaction');
 const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
-const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 const { logActivity } = require('./activity.service');
 
 /**
@@ -23,16 +22,10 @@ const createQuery = async (studentId, data) => {
 /**
  * Get all queries by the logged-in student.
  */
-const getMyQueries = async (studentId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const getMyQueries = async (studentId) => {
   const filter = { student: studentId };
-
-  const [total, queries] = await Promise.all([
-    Query.countDocuments(filter),
-    Query.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-  ]);
-
-  return { queries, pagination: buildPaginationMeta(total, page, limit) };
+  const queries = await Query.find(filter).sort({ createdAt: -1 }).lean();
+  return { queries };
 };
 
 /**
@@ -84,7 +77,6 @@ const deleteQuery = async (queryId, studentId) => {
  * Supports: subject, city, board, preferredMode, budgetMax filters.
  */
 const browseQueries = async (teacherUserId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
   const {
     subject, city, board, preferredMode, budgetMax,
     sortBy = 'createdAt', sortOrder = 'desc',
@@ -92,7 +84,7 @@ const browseQueries = async (teacherUserId, reqQuery) => {
 
   const filter = {
     status: 'open',
-    contactedBy: { $nin: [teacherUserId] }, // Exclude already-contacted queries
+    contactedBy: { $nin: [teacherUserId] },
   };
 
   if (subject) filter.subject = { $regex: subject, $options: 'i' };
@@ -104,17 +96,12 @@ const browseQueries = async (teacherUserId, reqQuery) => {
   const sortDir = sortOrder === 'asc' ? 1 : -1;
   const sortObj = { [sortBy]: sortDir };
 
-  const [total, queries] = await Promise.all([
-    Query.countDocuments(filter),
-    Query.find(filter)
-      .populate('student', 'fullName avatarUrl city')
-      .sort(sortObj)
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
+  const queries = await Query.find(filter)
+    .populate('student', 'fullName avatarUrl city')
+    .sort(sortObj)
+    .lean();
 
-  return { queries, pagination: buildPaginationMeta(total, page, limit) };
+  return { queries };
 };
 
 /**
@@ -184,21 +171,13 @@ const unlockContact = async (teacherUserId, queryId) => {
 /**
  * Get all queries unlocked by a specific teacher.
  */
-const getUnlockedQueries = async (teacherUserId, reqQuery) => {
-  const { page, limit, skip } = getPagination(reqQuery);
+const getUnlockedQueries = async (teacherUserId) => {
   const filter = { contactedBy: teacherUserId };
-
-  const [total, queries] = await Promise.all([
-    Query.countDocuments(filter),
-    Query.find(filter)
-      .populate('student', 'fullName email phone avatarUrl city')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-  ]);
-
-  return { queries, pagination: buildPaginationMeta(total, page, limit) };
+  const queries = await Query.find(filter)
+    .populate('student', 'fullName email phone avatarUrl city')
+    .sort({ createdAt: -1 })
+    .lean();
+  return { queries };
 };
 
 module.exports = {
