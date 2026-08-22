@@ -35,21 +35,36 @@ const getPendingTeachers = async () => {
 };
 
 const approveTeacher = async (teacherUserId) => {
+  // Validate first — before making any writes
+  const existing = await User.findById(teacherUserId);
+  if (!existing) throw new AppError('User not found', 404);
+  if (existing.role !== 'teacher') throw new AppError('User is not a teacher', 400);
+
+  // Update User: mark profile active and ensure account is enabled
   const user = await User.findByIdAndUpdate(
     teacherUserId,
-    { profileStatus: 'active' },
+    { profileStatus: 'active', isActive: true },
     { new: true }
   );
-  if (!user) throw new AppError('User not found', 404);
-  if (user.role !== 'teacher') throw new AppError('User is not a teacher', 400);
 
-  await TeacherProfile.findOneAndUpdate({ user: teacherUserId }, { isApproved: true });
+  // Update TeacherProfile: approve and clear any stale rejection reason
+  await TeacherProfile.findOneAndUpdate(
+    { user: teacherUserId },
+    { isApproved: true, rejectionReason: '' }
+  );
 
   await Notification.create({
     user: teacherUserId,
     type: 'teacher_approved',
     title: 'Profile Approved!',
     message: 'Congratulations! Your teacher profile has been approved. You can now browse student queries.',
+  });
+
+  await ActivityLog.create({
+    type: 'user',
+    message: `Admin approved teacher profile for user: ${teacherUserId}`,
+    actorType: 'admin',
+    metadata: { teacherId: teacherUserId },
   });
 
   return user;
