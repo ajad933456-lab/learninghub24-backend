@@ -72,15 +72,45 @@ const createPublicCustomOrder = async (teacherId, data) => {
   return { payment, order };
 };
 
+/** GST rate applied to guest payments unless the caller opts out. */
+const GUEST_GST_RATE = 0.18;
+
+/**
+ * Work out the paise amounts for a guest payment.
+ *
+ * Pure helper (no I/O) so the money maths can be unit-tested on its own.
+ *
+ * @param {number|string} rupees     - Amount the payer entered, in rupees
+ * @param {boolean}       includeGst - When false, the payer is charged exactly
+ *                                     `rupees` and no GST is added on top
+ * @returns {{ baseAmount: number, gstAmount: number, amount: number }}
+ *          All values in paise; `amount` is what Razorpay will charge.
+ */
+const calculateGuestAmounts = (rupees, includeGst) => {
+  const baseAmount = Math.round(Number(rupees) * 100); // rupees → paise
+  const gstAmount = includeGst ? Math.round(baseAmount * GUEST_GST_RATE) : 0;
+  return { baseAmount, gstAmount, amount: baseAmount + gstAmount };
+};
+
 /**
  * Create a Razorpay order for a fully public/guest payment.
  * No auth token or teacherId required — anyone can use this.
  *
- * @param {object} data - { amount, fullName, email, phone }
+ * GST (18%) is added on top of the entered amount by default, which is what
+ * the header "Pay Now" modal relies on. The shareable /pay-now page sends
+ * `includeGst: false` so the payer is charged exactly the amount they typed.
+ * Only the literal boolean `false` opts out; anything else keeps GST.
+ *
+ * @param {object}  data
+ * @param {number}  data.amount      - Amount in rupees
+ * @param {string}  data.fullName
+ * @param {string}  data.email
+ * @param {string}  data.phone
+ * @param {boolean} [data.includeGst=true] - Pass false to charge no GST
  * @returns {Promise<{ payment: Payment, order: object }>}
  */
 const createGuestOrder = async (data) => {
-  const { amount: rawAmount, fullName, email, phone } = data;
+  const { amount: rawAmount, fullName, email, phone, includeGst } = data;
 
   const razorpay = getRazorpay();
   if (!razorpay) throw new AppError('Payment service is currently unavailable', 503);
@@ -90,10 +120,7 @@ const createGuestOrder = async (data) => {
   if (!email || !String(email).trim()) throw new AppError('email is required', 400);
   if (!phone || !String(phone).trim()) throw new AppError('phone is required', 400);
 
-  const GST_RATE = 0.18;
-  const baseAmount = Math.round(Number(rawAmount) * 100); // rupees → paise
-  const gstAmount = Math.round(baseAmount * GST_RATE);
-  const amount = baseAmount + gstAmount;
+  const { baseAmount, gstAmount, amount } = calculateGuestAmounts(rawAmount, includeGst !== false);
 
   const notes = {
     paymentType: 'guest',
@@ -224,4 +251,5 @@ module.exports = {
   verifyPublicCustomPayment: verifyGuestPayment, // alias so any old import still works
   createGuestOrder,
   verifyGuestPayment,
+  calculateGuestAmounts,
 };

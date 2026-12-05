@@ -210,6 +210,14 @@ Authorization: Bearer <firebase-id-token>
 | `GET` | `/api/payments/my` | Teacher's payment history |
 | `GET` | `/api/payments/credits/history` | Credit transaction ledger |
 
+### Public Payments (no auth)
+Used by the header "Pay Now" modal and the shareable `/pay-now` page on the frontend.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/public/payments/create-order` | Create a guest Razorpay order. Body: `amount` (₹), `fullName`, `email`, `phone`, optional `includeGst` (default `true` adds 18% GST; `false` charges exactly `amount`, as `/pay-now` does) |
+| `POST` | `/api/public/payments/verify` | Verify a guest payment's Razorpay signature and mark it paid |
+
 ### Courses
 | Method | Endpoint | Description |
 |---|---|---|

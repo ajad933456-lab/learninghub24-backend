@@ -44,6 +44,14 @@ const publicPaymentController = require('../controllers/publicPayment.controller
  *               phone:
  *                 type: string
  *                 example: "9999999999"
+ *               includeGst:
+ *                 type: boolean
+ *                 default: true
+ *                 description: >
+ *                   When true (default), 18% GST is added on top of `amount`.
+ *                   Send false to charge exactly `amount` with no GST — used by
+ *                   the shareable /pay-now page.
+ *                 example: false
  *     responses:
  *       201:
  *         description: Order created successfully

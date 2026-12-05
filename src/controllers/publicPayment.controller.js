@@ -14,15 +14,21 @@ const { sendSuccess } = require('../utils/apiResponse');
  *   - fullName {string}
  *   - email    {string}
  *   - phone    {string}
+ *
+ * Optional body fields:
+ *   - includeGst {boolean} Defaults to true (18% GST added on top).
+ *                          The shareable /pay-now page sends false so the
+ *                          payer is charged exactly `amount`.
  */
 const createPublicOrder = catchAsync(async (req, res) => {
-  const { amount, fullName, email, phone } = req.body;
+  const { amount, fullName, email, phone, includeGst } = req.body;
 
   const result = await publicPaymentService.createGuestOrder({
     amount,
     fullName,
     email,
     phone,
+    includeGst,
   });
 
   return sendSuccess(res, 201, 'Order created successfully', result);

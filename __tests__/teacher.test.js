@@ -4,12 +4,12 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
-jest.mock('firebase-admin', () => require('../src/__mocks__/firebase-admin'));
+// firebase-admin is faked for every suite: see __tests__/helpers/setupFirebaseMock.js.
 
 const app = require('../src/app');
 const User = require('../src/models/User');
 const TeacherProfile = require('../src/models/TeacherProfile');
-const firebaseAdmin = require('firebase-admin');
+const { getAuth } = require('firebase-admin/auth');
 
 let mongoServer;
 
@@ -30,7 +30,7 @@ afterEach(async () => {
 });
 
 const mockFirebaseAuth = (uid, email) => {
-  firebaseAdmin.auth().verifyIdToken.mockResolvedValue({ uid, email });
+  getAuth().verifyIdToken.mockResolvedValue({ uid, email });
 };
 
 const createTeacher = async (uid = 'teacher-uid', email = 'teacher@test.com') => {
@@ -41,8 +41,13 @@ const createTeacher = async (uid = 'teacher-uid', email = 'teacher@test.com') =>
     .send({ role: 'teacher', fullName: 'Test Teacher' });
 };
 
+// subjectsTaught maps a class category (as in src/seed/seedSubject.js) to the
+// subjects taught for it; see src/validators/teacher.validator.js.
 const validTeacherProfile = {
-  subjectsTaught: ['Mathematics', 'Physics'],
+  subjectsTaught: {
+    'IX-X': ['Mathematics', 'Physics'],
+    'XI-XII': ['Physics'],
+  },
   qualifications: ['B.Tech', 'M.Sc'],
   experienceYears: 5,
   teachingMode: 'online',
@@ -63,7 +68,7 @@ describe('POST /api/teachers/profile', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.profile.subjectsTaught).toContain('Mathematics');
+    expect(res.body.data.profile.subjectsTaught).toEqual(validTeacherProfile.subjectsTaught);
     expect(res.body.data.profile.hourlyRate).toBe(500);
 
     const user = await User.findOne({ uid: 'teacher-uid' });
@@ -91,6 +96,18 @@ describe('POST /api/teachers/profile', () => {
       .post('/api/teachers/profile')
       .set('Authorization', 'Bearer valid-token')
       .send({ ...validTeacherProfile, teachingMode: 'hybrid' });
+
+    expect(res.statusCode).toBe(422);
+  });
+
+  it('should return 422 when subjectsTaught is a flat list instead of a class-to-subjects map', async () => {
+    await createTeacher();
+    mockFirebaseAuth('teacher-uid', 'teacher@test.com');
+
+    const res = await request(app)
+      .post('/api/teachers/profile')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ ...validTeacherProfile, subjectsTaught: ['Mathematics', 'Physics'] });
 
     expect(res.statusCode).toBe(422);
   });
@@ -130,5 +147,6 @@ describe('GET /api/teachers/profile', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body.data.profile.city).toBe('Mumbai');
+    expect(res.body.data.profile.subjectsTaught).toEqual(validTeacherProfile.subjectsTaught);
   });
 });

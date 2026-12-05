@@ -39,16 +39,10 @@
     "xss-clean": "^0.1.4"
   },
   "devDependencies": {
-    "@jest/globals": "^27.5.1",
-    "jest": "^25.0.0",
+    "@jest/globals": "^30.5.2",
+    "jest": "^30.5.2",
     "mongodb-memory-server": "^10.1.2",
     "nodemon": "^3.1.4",
     "supertest": "^7.0.0"
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "setupFilesAfterFramework": [],
-    "testPathPattern": "__tests__",
-    "coverageDirectory": "coverage"
   }
 }

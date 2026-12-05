@@ -4,12 +4,11 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
-// Mock firebase-admin BEFORE importing app
-jest.mock('firebase-admin', () => require('../src/__mocks__/firebase-admin'));
+// firebase-admin is faked for every suite: see __tests__/helpers/setupFirebaseMock.js.
 
 const app = require('../src/app');
 const User = require('../src/models/User');
-const firebaseAdmin = require('firebase-admin');
+const { getAuth } = require('firebase-admin/auth');
 
 let mongoServer;
 
@@ -31,7 +30,7 @@ afterEach(async () => {
 
 // Helper: configure firebase mock to return a valid decoded token
 const mockFirebaseAuth = (uid = 'test-uid-123', email = 'test@example.com') => {
-  firebaseAdmin.auth().verifyIdToken.mockResolvedValue({ uid, email });
+  getAuth().verifyIdToken.mockResolvedValue({ uid, email });
 };
 
 describe('POST /api/auth/sync', () => {
@@ -91,7 +90,7 @@ describe('POST /api/auth/sync', () => {
   });
 
   it('should return 401 for invalid Firebase token', async () => {
-    firebaseAdmin.auth().verifyIdToken.mockRejectedValue(new Error('Firebase: id-token-expired'));
+    getAuth().verifyIdToken.mockRejectedValue(new Error('Firebase: id-token-expired'));
 
     const res = await request(app)
       .post('/api/auth/sync')

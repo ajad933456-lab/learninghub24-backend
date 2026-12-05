@@ -4,12 +4,12 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
-jest.mock('firebase-admin', () => require('../src/__mocks__/firebase-admin'));
+// firebase-admin is faked for every suite: see __tests__/helpers/setupFirebaseMock.js.
 
 const app = require('../src/app');
 const User = require('../src/models/User');
 const StudentProfile = require('../src/models/StudentProfile');
-const firebaseAdmin = require('firebase-admin');
+const { getAuth } = require('firebase-admin/auth');
 
 let mongoServer;
 
@@ -30,7 +30,7 @@ afterEach(async () => {
 });
 
 const mockFirebaseAuth = (uid, email) => {
-  firebaseAdmin.auth().verifyIdToken.mockResolvedValue({ uid, email });
+  getAuth().verifyIdToken.mockResolvedValue({ uid, email });
 };
 
 // Helper: create and sync a student user
